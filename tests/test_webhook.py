@@ -1573,16 +1573,25 @@ class TestHTTPStatusHandling:
 
     def test_3xx_redirect_prints_warning(self):
         notifier = self._make_notifier()
-        mock_response = MagicMock()
-        mock_response.status_code = 301
-        mock_response.text = ""
-        mock_response.headers = {"location": "https://new-url.com"}
+        redirect_response = MagicMock()
+        redirect_response.status_code = 301
+        redirect_response.text = ""
+        redirect_response.headers = {"location": "https://new-url.com"}
+        final_response = MagicMock()
+        final_response.status_code = 302
+        final_response.text = ""
+        final_response.headers = {}
 
         mock_console = MagicMock()
 
-        with patch("httpx.AsyncClient") as mock_client_cls:
+        with patch("httpx.AsyncClient") as mock_client_cls, patch(
+            "src.url_security.validate_public_http_url",
+            new=AsyncMock(return_value=None),
+        ):
             mock_client = AsyncMock()
-            mock_client.get = AsyncMock(return_value=mock_response)
+            mock_client.get = AsyncMock(
+                side_effect=[redirect_response, final_response]
+            )
             mock_client.__aenter__ = AsyncMock(return_value=mock_client)
             mock_client.__aexit__ = AsyncMock(return_value=False)
             mock_client_cls.return_value = mock_client
